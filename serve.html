@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Doctor Dashboard | Serve Patient</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- Login Protection -->
+<script>
+if (localStorage.getItem("loggedIn") !== "true") {
+    window.location.href = "login.html";
+}
+</script>
+
+<style>
+:root {
+    --primary: #0b5ed7;
+    --success: #198754;
+    --warning: #fd7e14;
+    --danger: #dc3545;
+    --dark: #343a40;
+    --bg: #eef3fb;
+}
+
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: var(--bg);
+    margin: 0;
+}
+
+/* ===== HEADER ===== */
+.header {
+    background: var(--primary);
+    color: #fff;
+    padding: 18px 30px;
+    font-size: 20px;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.header span {
+    font-size: 14px;
+    opacity: 0.9;
+}
+
+/* ===== DASHBOARD LAYOUT ===== */
+.dashboard {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 25px;
+    padding: 35px;
+    max-width: 900px;
+    margin: auto;
+}
+
+/* ===== CARD ===== */
+.card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 30px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.1);
+}
+
+/* ===== TITLES ===== */
+.card h2 {
+    margin-top: 0;
+    color: var(--dark);
+}
+
+/* ===== NEXT PATIENT ===== */
+.patient-card {
+    border-left: 6px solid var(--primary);
+    padding: 18px;
+    border-radius: 10px;
+    background: #f8f9fa;
+    margin-top: 15px;
+    font-size: 15px;
+}
+
+.patient-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+}
+
+.label {
+    color: #6c757d;
+}
+
+/* ===== PRIORITY BADGES ===== */
+.badge {
+    padding: 6px 12px;
+    border-radius: 20px;
+    color: #fff;
+    font-size: 13px;
+}
+
+.emergency { background: var(--danger); }
+.senior { background: var(--warning); }
+.child { background: var(--success); }
+.normal { background: var(--dark); }
+
+/* ===== BUTTON ===== */
+.btn {
+    margin-top: 25px;
+    width: 100%;
+    padding: 16px;
+    font-size: 18px;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+.btn:hover {
+    background: #084298;
+}
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<div class="header">
+    🏥 Doctor Dashboard
+    <span>Serve Patient</span>
+</div>
+
+<!-- DASHBOARD -->
+<div class="dashboard">
+
+    <!-- NEXT PATIENT CARD -->
+    <div class="card">
+        <h2>Next Patient</h2>
+
+        <div class="patient-card" id="nextPatient">
+            Loading next patient...
+        </div>
+
+        <button class="btn" onclick="servePatient()">Serve Patient</button>
+    </div>
+
+</div>
+
+<script>
+function getPriority(p) {
+    if (p.type === 'Emergency') return 1;
+    if (p.age >= 60) return 2;
+    if (p.age <= 12) return 3;
+    return 4;
+}
+
+function getPriorityClass(p) {
+    if (p.type === 'Emergency') return 'emergency';
+    if (p.age >= 60) return 'senior';
+    if (p.age <= 12) return 'child';
+    return 'normal';
+}
+
+function getPriorityText(p) {
+    if (p.type === 'Emergency') return 'Emergency';
+    if (p.age >= 60) return 'Senior';
+    if (p.age <= 12) return 'Child';
+    return 'Normal';
+}
+
+function sortQueue(queue) {
+    return queue.sort((a, b) => {
+        const pa = getPriority(a);
+        const pb = getPriority(b);
+        if (pa !== pb) return pa - pb;
+        return a.token - b.token;
+    });
+}
+
+function showNextPatient() {
+    let queue = JSON.parse(localStorage.getItem("queue")) || [];
+    const box = document.getElementById("nextPatient");
+
+    if (queue.length === 0) {
+        box.innerHTML = "<strong>No patients waiting</strong>";
+        return;
+    }
+
+    queue = sortQueue(queue);
+    const p = queue[0];
+
+    box.innerHTML = `
+        <div class="patient-row">
+            <strong>${p.name}</strong>
+            <span class="badge ${getPriorityClass(p)}">${getPriorityText(p)}</span>
+        </div>
+        <div class="patient-row">
+            <span class="label">Token</span>
+            <span>${p.token}</span>
+        </div>
+        <div class="patient-row">
+            <span class="label">Age</span>
+            <span>${p.age}</span>
+        </div>
+        <div class="patient-row">
+            <span class="label">Department</span>
+            <span>${p.department}</span>
+        </div>
+    `;
+}
+
+function servePatient() {
+    let queue = JSON.parse(localStorage.getItem("queue")) || [];
+    let served = JSON.parse(localStorage.getItem("servedPatients")) || [];
+
+    if (queue.length === 0) {
+        alert("No patients waiting!");
+        return;
+    }
+
+    queue = sortQueue(queue);
+    const patient = queue.shift();
+    patient.servedAt = new Date().toLocaleTimeString();
+
+    served.push(patient);
+
+    localStorage.setItem("queue", JSON.stringify(queue));
+    localStorage.setItem("servedPatients", JSON.stringify(served));
+
+    alert(`Patient ${patient.name} served successfully`);
+
+    showNextPatient();
+}
+
+window.onload = showNextPatient;
+</script>
+
+</body>
+</html>
